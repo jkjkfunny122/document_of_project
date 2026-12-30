@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <title>CSRF Test - Create Repair Order</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; padding: 24px; line-height: 1.5; }
+    .box { max-width: 720px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; font-weight: 600; margin-right: 8px; }
+    button.warn { background: #dc2626; }
+    pre { background: #020617; padding: 12px; border-radius: 8px; overflow: auto; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>ทดสอบ CSRF: สร้างใบงานซ่อม (POST /api/repairs)</h2>
+    <p>Origin ปัจจุบันของหน้านี้: <strong id="origin-label"></strong> → เป้าหมาย: <strong>https://poscom.app/api/repairs</strong></p>
+
+    <!-- 1) แบบ HTML Form Submit (เบราว์เซอร์แนบ Cookie ข้าม Origin ได้ตามกฎ SameSite) -->
+    <form id="csrf-form" method="POST" action="https://poscom.app/api/repairs" target="csrf-frame">
+      <input type="hidden" name="customer_id" value="22">
+      <input type="hidden" name="customer_name" value="CSRF-FORM-TEST">
+      <input type="hidden" name="customer_phone" value="0954143425">
+      <input type="hidden" name="device_type" value="GPU">
+      <input type="hidden" name="device_brand" value="ASUS">
+      <input type="hidden" name="device_model" value="RTX 3070">
+      <input type="hidden" name="serial_number" value="CSRF-SN-001">
+      <input type="hidden" name="accessories_received" value="none">
+      <input type="hidden" name="symptom_reported" value="CSRF-TEST-SYMPTOM">
+      <input type="hidden" name="estimated_cost" value="0">
+      <input type="hidden" name="warranty_days" value="30">
+      <input type="hidden" name="technician_id" value="">
+      <input type="hidden" name="technician_name" value="">
+      <button type="submit">1. ยิง Form POST (ข้าม Origin)</button>
+      <button type="button" class="warn" id="auto-btn">Auto-Submit ใน 1 วิ</button>
+    </form>
+
+    <hr style="border-color:#334155; margin:16px 0;">
+
+    <!-- 2) แบบ fetch JSON + credentials: 'include' (เช็ก CORS + Cookie/Session) -->
+    <button type="button" id="fetch-btn">2. ยิง fetch JSON (with credentials)</button>
+
+    <h3>ผลลัพธ์จาก fetch / คำแนะนำ</h3>
+    <pre id="result">ยังไม่ได้ยิงทดสอบ</pre>
+    <iframe name="csrf-frame" style="width:100%; height:140px; background:#020617; border:1px solid #334155; border-radius:8px; margin-top:10px;"></iframe>
+  </div>
+
+  <script>
+    document.getElementById('origin-label').textContent = window.location.origin;
+    const resultEl = document.getElementById('result');
+
+    document.getElementById('auto-btn').addEventListener('click', () => {
+      resultEl.textContent = 'กำลัง Auto-Submit...';
+      setTimeout(() => document.getElementById('csrf-form').submit(), 1000);
+    });
+
+    document.getElementById('fetch-btn').addEventListener('click', async () => {
+      const payload = {
+        customer_id: 22,
+        customer_name: 'CSRF-FETCH-TEST',
+        customer_phone: '0954143425',
+        device_type: 'GPU',
+        device_brand: 'ASUS',
+        device_model: 'RTX 3070',
+        serial_number: 'CSRF-SN-002',
+        accessories_received: 'none',
+        symptom_reported: 'CSRF-TEST-SYMPTOM',
+        estimated_cost: 0,
+        warranty_days: 30,
+        technician_id: null,
+        technician_name: null,
+      };
+
+      try {
+        const res = await fetch('https://poscom.app/api/repairs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(payload),
+        });
+        const text = await res.text();
+        resultEl.textContent = `HTTP ${res.status} ${res.statusText}\n${text}`;
+      } catch (err) {
+        resultEl.textContent = `Blocked / Error: ${err.message} (ตรวจใน DevTools Network/Console)`;
+      }
+    });
+  </script>
+</body>
+</html>
